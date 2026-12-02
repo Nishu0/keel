@@ -76,6 +76,35 @@ async def test_full_flow_with_approval(env):
         assert [x["id"] for x in listed] == [run["id"]]
 
 
+async def test_deny_with_a_reason_reaches_the_model(env):
+    app, store = env
+    async with client(app, KEY_A) as c:
+        agent = (await c.post("/v1/agents", json=AGENT)).json()
+        run = (await c.post("/v1/runs", json={"agent_id": agent["id"], "input": {"task": "buy FED"}})).json()
+        desk = Desk()
+        worker = Worker("w-1", store, FakeProvider(trading_script(["FED"])), make_registry(desk))
+        cfg = await store.get_agent("org_a", agent["id"])
+        await worker.process(cfg, run["id"])
+        cid = call_id(run["id"], 2, 0)
+        r = await c.post(
+            f"/v1/runs/{run['id']}/approve",
+            json={"call_id": cid, "approve": False, "reason": "  wrong size, buy 2  "},
+        )
+        assert r.status_code == 200
+        await worker.process(cfg, run["id"])
+        events = (await c.get(f"/v1/runs/{run['id']}/events")).json()
+        denied = next(e for e in events if e["type"] == "approval.denied")
+        assert denied["payload"]["reason"] == "wrong size, buy 2"
+        failed = next(e for e in events if e["type"] == "tool.failed")
+        assert failed["payload"]["error"] == "denied by a person: wrong size, buy 2"
+        assert desk.invocations == 0
+        # a reason on an approval is ignored: only a denial carries one
+        too_long = await c.post(
+            f"/v1/runs/{run['id']}/approve", json={"call_id": cid, "approve": False, "reason": "x" * 1001}
+        )
+        assert too_long.status_code == 422
+
+
 async def test_versioning(env):
     app, _ = env
     async with client(app, KEY_A) as c:

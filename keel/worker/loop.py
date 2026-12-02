@@ -277,7 +277,10 @@ class RunDriver:
                     await self._tell("approval", f"{self.agent.name} wants to call {tc.name}.")
                 return Outcome.WAITING_FOR_APPROVAL
             if decision == "denied":
-                await self.emit(EventType.TOOL_FAILED, call_id=cid, name=tc.name, error="denied by a person")
+                # the person's reason goes to the model, so it can correct course instead of guessing why
+                reason = s.denial_reasons.get(cid)
+                error = f"denied by a person: {reason}" if reason else "denied by a person"
+                await self.emit(EventType.TOOL_FAILED, call_id=cid, name=tc.name, error=error)
                 return None
 
         try:

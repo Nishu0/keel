@@ -5,7 +5,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request, status
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from keel.core.events import TERMINAL, Event, EventType
 from keel.core.fold import fold
@@ -187,6 +187,7 @@ async def cancel(run_id: str, c: Operator, st: State) -> RunOut:
 class ApproveIn(BaseModel):
     call_id: str
     approve: bool
+    reason: str | None = Field(None, max_length=1000)  # with a denial: told to the model
 
 
 @router.post("/{run_id}/approve")
@@ -198,8 +199,10 @@ async def approve(run_id: str, body: ApproveIn, c: Operator, st: State) -> RunOu
     if s.approvals.get(body.call_id) != "requested":
         raise HTTPException(status.HTTP_404_NOT_FOUND, "no pending approval for that call")
     etype = EventType.APPROVAL_GRANTED if body.approve else EventType.APPROVAL_DENIED
-    await _append(st.store, c, run_id, etype, step=s.step, call_id=body.call_id)
-    await audit(st, c, etype.value, run_id, call_id=body.call_id)
+    reason = (body.reason or "").strip() if not body.approve else ""
+    extra = {"reason": reason} if reason else {}
+    await _append(st.store, c, run_id, etype, step=s.step, call_id=body.call_id, **extra)
+    await audit(st, c, etype.value, run_id, call_id=body.call_id, **extra)
     await st.store.set_status(c.org_id, run_id, RunStatus.QUEUED)
     return RunOut.of(await _get(st.store, c, run_id))
 

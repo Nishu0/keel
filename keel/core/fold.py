@@ -33,6 +33,7 @@ class RunState:
     started: set[str] = field(default_factory=set)  # tool.started seen
     in_doubt_reported: set[str] = field(default_factory=set)  # tool.failed {in_doubt}
     approvals: dict[str, str] = field(default_factory=dict)  # call_id -> requested|granted|denied
+    denial_reasons: dict[str, str] = field(default_factory=dict)  # call_id -> what the person said
     retry_ok: set[str] = field(default_factory=set)  # in doubt calls a person cleared to send again
 
     ever_started: bool = False
@@ -138,6 +139,8 @@ def apply(s: RunState, e: Event) -> None:
                 s.in_doubt_reported.discard(p["call_id"])
         case EventType.APPROVAL_DENIED:
             s.approvals[p["call_id"]] = "denied"
+            if p.get("reason"):
+                s.denial_reasons[p["call_id"]] = str(p["reason"])
 
         case EventType.RUN_CANCEL_REQUESTED:
             s.cancel_requested = True
