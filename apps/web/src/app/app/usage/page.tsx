@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CurrentMonth } from "@/components/app/current-month";
 import { PageHeader } from "@/components/app/page-header";
 import { UsageChart, type Day, type Series } from "@/components/app/usage-chart";
 import { UsageLive } from "@/components/app/usage-live";
@@ -42,7 +43,10 @@ const limits = { sandbox_min: 1000, concurrent: 20 };
 export default function UsagePage() {
   return (
     <>
-      <PageHeader title="Usage" sub="November so far. Billed on the 1st." />
+      <PageHeader
+        title="Usage"
+        sub={<><CurrentMonth /> so far. Billed on the 1st.</>}
+      />
       <div className="space-y-8 px-6 py-6 lg:px-10">
         <UsageLive>
           <dl className="grid gap-px overflow-hidden rounded-lg border border-rule-strong bg-rule sm:grid-cols-2 xl:grid-cols-4">
