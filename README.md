@@ -9,6 +9,10 @@ a durable runtime for agents. runs survive crashes, tools never fire twice, and 
 - **teams of agents.** an agent can hand a task to another agent. the child runs on its own, the parent waits without holding a worker, and the answer comes back as the tool result.
 - **multi user.** github, google or email sign in, orgs, roles, api keys, encrypted secrets, plans and stripe billing.
 
+## demo
+
+[keel.mp4](keel.mp4) (6 minutes): a freight forwarder's inbox agent running on keel, recorded from the web ui. a worker is `kill -9`ed while it types into a legacy tms and the next one picks the run up without entering the update twice. duplicate emails start no runs. a text the gateway can't confirm waits for a person instead of being guessed. a person denies a draft with a reason and the agent redrafts it. pricing is handed to a second agent as a child run. a schedule reminds customers about cut-offs. a tms password stays a secret and is masked in the log. two forwarders each see only their own runs. then 500 signals arrive at once, and replay and compare walk back through it.
+
 ## layout
 
 ```
