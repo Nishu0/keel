@@ -71,7 +71,7 @@ export async function act(path: string, body?: unknown): Promise<ActResult> {
 }
 
 /** GET a path from the api. `live` is false when the api isn't connected (demo mode). */
-export function useApi<T>(path: string) {
+export function useApi<T>(path: string, pollMs?: number) {
   const [state, setState] = useState<{ data: T | null; live: boolean | null; error: string | null }>({ data: null, live: null, error: null });
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -91,6 +91,12 @@ export function useApi<T>(path: string) {
       alive = false;
     };
   }, [path, tick]);
+  // optional polling, so lists like the sidebar's recent runs stay current
+  useEffect(() => {
+    if (!pollMs) return;
+    const id = setInterval(() => setTick((t) => t + 1), pollMs);
+    return () => clearInterval(id);
+  }, [pollMs]);
   return { ...state, reload: () => setTick((t) => t + 1) };
 }
 

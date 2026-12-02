@@ -21,13 +21,22 @@ export function UsageLive({ children }: { children: ReactNode }) {
   const [data, setData] = useState<{ usage: ApiUsage; names: Record<string, string> } | null>(null);
 
   useEffect(() => {
-    Promise.all([fetch("/api/keel/v1/usage"), fetch("/api/keel/v1/agents")])
-      .then(async ([u, a]) => {
-        if (!u.ok || !a.ok) return;
-        const agents = (await a.json()) as { id: string; name: string }[];
-        setData({ usage: (await u.json()) as ApiUsage, names: Object.fromEntries(agents.map((x) => [x.id, x.name])) });
-      })
-      .catch(() => {});
+    let alive = true;
+    // poll, so totals climb while runs are going (usage is computed from the event log on read)
+    const load = () =>
+      Promise.all([fetch("/api/keel/v1/usage", { cache: "no-store" }), fetch("/api/keel/v1/agents", { cache: "no-store" })])
+        .then(async ([u, a]) => {
+          if (!u.ok || !a.ok || !alive) return;
+          const agents = (await a.json()) as { id: string; name: string }[];
+          setData({ usage: (await u.json()) as ApiUsage, names: Object.fromEntries(agents.map((x) => [x.id, x.name])) });
+        })
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 5_000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
   }, []);
 
   if (!data) return <>{children}</>;

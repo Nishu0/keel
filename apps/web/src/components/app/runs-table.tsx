@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { NOW, ago, cx, isLive, ms, tokens, usd } from "@/lib/format";
 import { agentById, runs } from "@/lib/mock";
 import type { Run } from "@/lib/types";
+import { useNow } from "@/lib/live";
 import { Avatar, Mono, StatusBadge } from "../kit";
 
 const FILTERS = [
@@ -34,7 +35,8 @@ function useLiveRuns() {
   const [live, setLive] = useState<{ runs: Run[]; agents: Record<string, string>; connected: boolean }>({ runs: [], agents: {}, connected: false });
   useEffect(() => {
     let alive = true;
-    Promise.all([fetch("/api/keel/v1/runs?limit=100"), fetch("/api/keel/v1/agents")])
+    // poll so new runs and status changes show up without a page reload
+    const load = () => Promise.all([fetch("/api/keel/v1/runs?limit=100", { cache: "no-store" }), fetch("/api/keel/v1/agents", { cache: "no-store" })])
       .then(async ([r, a]) => {
         if (!r.ok || !a.ok || !alive) return;
         const apiRuns = (await r.json()) as ApiRun[];
@@ -60,8 +62,11 @@ function useLiveRuns() {
         });
       })
       .catch(() => {});
+    load();
+    const timer = setInterval(load, 2000);
     return () => {
       alive = false;
+      clearInterval(timer);
     };
   }, []);
   return live;
@@ -174,6 +179,7 @@ export function RunsTable() {
 }
 
 function Row({ run, child, agentName }: { run: Run; child: boolean; agentName: string }) {
+  const now = useNow(5_000);
   const href = `/app/runs/${run.id}`;
   return (
     <tr className="group relative border-b border-rule transition-colors hover:bg-wash">
@@ -206,7 +212,7 @@ function Row({ run, child, agentName }: { run: Run; child: boolean; agentName: s
       <td className="tnum whitespace-nowrap px-3 py-3 text-right align-top text-ink-2">
         {run.duration_ms ? ms(run.duration_ms) : isLive(run.status) ? <span className="text-st-running">live</span> : "–"}
       </td>
-      <td className="tnum whitespace-nowrap py-3 pl-3 pr-6 text-right align-top text-muted-foreground lg:pr-10">{ago(run.created_at)}</td>
+      <td className="tnum whitespace-nowrap py-3 pl-3 pr-6 text-right align-top text-muted-foreground lg:pr-10">{ago(run.created_at, now)}</td>
     </tr>
   );
 }

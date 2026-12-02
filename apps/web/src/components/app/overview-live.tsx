@@ -23,7 +23,7 @@ type ApiAgent = { id: string; name: string; version: number };
 
 /** The overview with the org's real runs when the api is connected, the demo set otherwise. */
 export function OverviewLive({ demoRows }: { demoRows: RunRow[] }) {
-  const runs = useApi<ApiRun[]>("/v1/runs?limit=200");
+  const runs = useApi<ApiRun[]>("/v1/runs?limit=200", 2_000);
   const agents = useApi<ApiAgent[]>("/v1/agents");
 
   const live = useMemo(() => {
