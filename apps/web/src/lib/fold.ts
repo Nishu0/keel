@@ -14,7 +14,7 @@ export interface ToolCallView {
   state: CallState;
   duration_ms?: number;
   idempotency_key?: string;
-  approval?: { requested_at: string; by?: string; granted_at?: string; denied?: boolean };
+  approval?: { requested_at: string; by?: string; granted_at?: string; denied?: boolean; reason?: string };
   sandbox?: { image: string; runtime: string; warm: boolean };
   reason?: string;
   child_run_id?: string; // set when this call handed work to another agent
@@ -124,7 +124,7 @@ export function fold(events: RunEvent[]): RunView {
       case "approval.granted":
       case "approval.denied": {
         const c = call(step(e), p);
-        c.approval = { ...(c.approval ?? { requested_at: e.ts }), by: str(p.by), granted_at: e.ts, denied: e.type === "approval.denied" };
+        c.approval = { ...(c.approval ?? { requested_at: e.ts }), by: str(p.by), granted_at: e.ts, denied: e.type === "approval.denied", reason: str(p.reason) };
         c.state = e.type === "approval.denied" ? "denied" : "running";
         break;
       }

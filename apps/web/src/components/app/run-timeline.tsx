@@ -268,7 +268,8 @@ function CallBlock({ call: c }: { call: ToolCallView }) {
           {c.approval.granted_at ? (
             <>
               {c.approval.denied ? "Denied" : "Approved"} by {actor(c.approval.by)} after{" "}
-              {ms(Date.parse(c.approval.granted_at) - Date.parse(c.approval.requested_at))}.
+              {ms(Date.parse(c.approval.granted_at) - Date.parse(c.approval.requested_at))}
+              {c.approval.reason ? <>: &ldquo;{c.approval.reason}&rdquo;</> : "."}
             </>
           ) : ended ? (
             <>This call needed approval and never ran.</>
@@ -297,16 +298,7 @@ function CallBlock({ call: c }: { call: ToolCallView }) {
           </div>
         </div>
       )}
-      {c.state === "awaiting_approval" && !ended && (
-        <div className="mb-3 flex gap-2">
-          <ActionButton size="sm" variant="primary" path={`/v1/runs/${runId}/approve`} body={{ call_id: c.call_id, approve: true }} done="Approved. The run is queued again.">
-            <Check className="size-3.5" /> Approve
-          </ActionButton>
-          <ActionButton size="sm" path={`/v1/runs/${runId}/approve`} body={{ call_id: c.call_id, approve: false }} done="Denied. The model will be told.">
-            <X className="size-3.5" /> Deny
-          </ActionButton>
-        </div>
-      )}
+      {c.state === "awaiting_approval" && !ended && <ApprovalControls runId={runId} callId={c.call_id} />}
       {c.child_run_id && (
         <p className="mb-3 flex items-center gap-2 text-[13px] text-ink-2">
           <CornerDownRight className="size-3.5 text-muted-foreground" />
@@ -343,6 +335,35 @@ function CallBlock({ call: c }: { call: ToolCallView }) {
         </div>
       </div>
     </Block>
+  );
+}
+
+/** Approve, or deny with an optional reason the model reads before it tries again. */
+function ApprovalControls({ runId, callId }: { runId: string; callId: string }) {
+  const [reason, setReason] = useState("");
+  const why = reason.trim();
+  return (
+    <div className="mb-3 flex flex-wrap items-start gap-2">
+      <ActionButton size="sm" variant="primary" path={`/v1/runs/${runId}/approve`} body={{ call_id: callId, approve: true }} done="Approved. The run is queued again.">
+        <Check className="size-3.5" /> Approve
+      </ActionButton>
+      <input
+        value={reason}
+        onChange={(e) => setReason(e.target.value)}
+        maxLength={1000}
+        aria-label="Reason for denying"
+        placeholder="Reason, if you deny (the agent reads it)"
+        className="h-8 min-w-[18rem] flex-1 rounded-md border border-border bg-background px-2.5 text-[13px] outline-none placeholder:text-faint focus:border-white/30"
+      />
+      <ActionButton
+        size="sm"
+        path={`/v1/runs/${runId}/approve`}
+        body={{ call_id: callId, approve: false, ...(why ? { reason: why } : {}) }}
+        done={why ? "Denied. The agent gets your reason." : "Denied. The model will be told."}
+      >
+        <X className="size-3.5" /> Deny
+      </ActionButton>
+    </div>
   );
 }
 
