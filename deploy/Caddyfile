@@ -1,0 +1,4 @@
+# https for the api, with a certificate from let's encrypt once the domain points here
+{$KEEL_API_DOMAIN} {
+	reverse_proxy api:8000
+}
