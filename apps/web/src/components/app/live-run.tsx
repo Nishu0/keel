@@ -8,6 +8,7 @@ import type { RunStatus } from "@/lib/types";
 import { Mono, StatusBadge } from "../kit";
 import { ActionButton } from "./action-button";
 import { PageHeader } from "./page-header";
+import { RunTitle } from "./run-title";
 import { RunTimeline } from "./run-timeline";
 
 type ApiRun = {
@@ -80,7 +81,7 @@ export function LiveRun({ id }: { id: string }) {
             <Mono className="text-ink-2">{id}</Mono>
           </span>
         }
-        title={<span className="block max-w-[34ch] text-[28px] leading-[1.15]">{run?.input.task ?? "Loading run"}</span>}
+        title={<RunTitle task={run?.input.task ?? "Loading run"} />}
         sub={
           run && (
             <span className="flex flex-wrap items-center gap-x-4 gap-y-1">

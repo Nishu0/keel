@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { ActionButton } from "@/components/app/action-button";
 import { LiveRun } from "@/components/app/live-run";
 import { PageHeader } from "@/components/app/page-header";
+import { RunTitle } from "@/components/app/run-title";
 import { RunTimeline } from "@/components/app/run-timeline";
 import { Avatar, Button, Mono, StatusBadge } from "@/components/kit";
 import { ago, isLive, ms, tokens, usd } from "@/lib/format";
@@ -25,7 +26,9 @@ export default async function RunPage({ params }: PageProps<"/app/runs/[id]">) {
   const run = runById(id);
   if (!run) {
     // not in the demo data: it may be a real run in the api
-    if (/^run_[0-9A-Z]{26}$/.test(id)) return <LiveRun id={id} />;
+    // top level runs have ulid ids; a handoff's child run id is derived from the
+    // parent's tool call id (lowercase hex), so accept both
+    if (/^run_(?:[0-9A-Z]{26}|[0-9a-f]{16,32})$/.test(id)) return <LiveRun id={id} />;
     notFound();
   }
   const agent = agentById(run.agent_id)!;
@@ -49,7 +52,7 @@ export default async function RunPage({ params }: PageProps<"/app/runs/[id]">) {
             <Mono className="text-ink-2">{run.id}</Mono>
           </span>
         }
-        title={<span className="block max-w-[34ch] text-[28px] leading-[1.15]">{run.input.task}</span>}
+        title={<RunTitle task={run.input.task} />}
         sub={
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1">
             <StatusBadge status={run.status} />
