@@ -23,7 +23,8 @@ const when = (iso: string | null) =>
 
 export function AutomationsLive() {
   const agents = useApi<Agent[]>("/v1/agents");
-  const schedules = useApi<ScheduleRow[]>("/v1/schedules");
+  const schedules = useApi<ScheduleRow[]>("/v1/schedules", 3_000);
+  const [started, setStarted] = useState<Record<string, string>>({});
   const triggers = useApi<TriggerRow[]>("/v1/triggers");
 
   if (agents.live === false) {
@@ -55,6 +56,25 @@ export function AutomationsLive() {
               <span className="text-[12.5px] text-muted-foreground">{s.enabled ? `Next ${when(s.next_run_at)}` : "Paused"}</span>
               {s.last_run_id && s.last_run_id !== "pending" && (
                 <Link href={`/app/runs/${s.last_run_id}`} className="text-[12.5px] text-ink-2 underline decoration-border underline-offset-4">Last run</Link>
+              )}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={async () => {
+                  const r = await fetch(`/api/keel/v1/schedules/${s.id}/run`, { method: "POST" });
+                  const body = (await r.json().catch(() => ({}))) as { run_id?: string; detail?: string };
+                  setStarted({ ...started, [s.id]: r.ok && body.run_id ? body.run_id : `error: ${body.detail ?? r.status}` });
+                  schedules.reload();
+                }}
+              >
+                Run now
+              </Button>
+              {started[s.id] && (
+                started[s.id].startsWith("run_") ? (
+                  <Link href={`/app/runs/${started[s.id]}`} className="text-[12.5px] text-st-completed underline decoration-border underline-offset-4">Started, open run</Link>
+                ) : (
+                  <span className="text-[12.5px] text-muted-foreground">{started[s.id]}</span>
+                )
               )}
               <Button size="sm" variant="ghost" onClick={async () => { await send("PATCH", `/v1/schedules/${s.id}`, { enabled: !s.enabled }); schedules.reload(); }}>
                 {s.enabled ? "Pause" : "Resume"}
