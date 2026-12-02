@@ -29,3 +29,6 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
+
+# the freight desk example stays local, not in the repo
+examples/freight_desk/
