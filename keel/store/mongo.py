@@ -250,6 +250,23 @@ class MongoStore:
         cur = self.audit_entries.find({"org_id": org_id}, {"_id": 0}).sort("ts", DESCENDING).limit(limit)
         return [AuditEntry(**d) async for d in cur]
 
+    # ---------- health ----------
+
+    async def ping(self) -> None:
+        await self.client.admin.command("ping")
+
+    async def worker_beat(self, worker_id: str, active: int) -> None:
+        await self.db.workers.update_one(
+            {"_id": worker_id}, {"$set": {"active": active, "seen_at": _now()}}, upsert=True
+        )
+
+    async def live_workers(self, within_s: float = 60) -> list[dict[str, Any]]:
+        cutoff = _now() - timedelta(seconds=within_s)
+        return [
+            {"worker_id": d["_id"], "active": d.get("active", 0), "seen_at": d["seen_at"]}
+            async for d in self.db.workers.find({"seen_at": {"$gte": cutoff}})
+        ]
+
 
 def _agent(d: dict[str, Any]) -> AgentConfig:
     d = {k: v for k, v in d.items() if k != "_id"}
@@ -270,18 +287,3 @@ def _run(d: dict[str, Any]) -> RunDoc:
         parent_run_id=d.get("parent_run_id"),
         agent_version=d.get("agent_version"),
     )
-
-    async def ping(self) -> None:
-        await self.client.admin.command("ping")
-
-    async def worker_beat(self, worker_id: str, active: int) -> None:
-        await self.db.workers.update_one(
-            {"_id": worker_id}, {"$set": {"active": active, "seen_at": _now()}}, upsert=True
-        )
-
-    async def live_workers(self, within_s: float = 60) -> list[dict[str, Any]]:
-        cutoff = _now() - timedelta(seconds=within_s)
-        return [
-            {"worker_id": d["_id"], "active": d.get("active", 0), "seen_at": d["seen_at"]}
-            async for d in self.db.workers.find({"seen_at": {"$gte": cutoff}})
-        ]

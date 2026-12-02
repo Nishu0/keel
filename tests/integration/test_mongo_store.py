@@ -85,3 +85,12 @@ async def test_org_isolation(store):
     assert await store.list_runs("org_other") == []
     with pytest.raises(KeyError):
         await store.events("org_other", "run_1")
+
+
+async def test_health_methods(store):
+    # these were once unreachable (indented under a module function), so the worker's
+    # heartbeat failed on every beat and /readyz skipped the mongo check
+    await store.ping()
+    await store.worker_beat("w-1", 3)
+    live = await store.live_workers()
+    assert [(w["worker_id"], w["active"]) for w in live] == [("w-1", 3)]
