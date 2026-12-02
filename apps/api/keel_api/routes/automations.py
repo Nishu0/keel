@@ -79,6 +79,24 @@ async def toggle_schedule(schedule_id: str, body: ToggleIn, c: Developer, st: St
     return s.model_dump(exclude={"org_id"})
 
 
+@router.post("/schedules/{schedule_id}/run", status_code=201)
+async def run_schedule_now(schedule_id: str, c: Developer, st: State) -> dict[str, Any]:
+    """Start the schedule's run now, once, without moving its next due time. Same agent, task
+    and quota check as a scheduled firing; the run is marked as started by this person."""
+    s = next((x for x in await st.accounts.list_schedules(c.org_id) if x.id == schedule_id), None)
+    if s is None:
+        raise HTTPException(404, "no schedule with that id")
+    agent = await st.store.get_agent(c.org_id, s.agent_id)
+    if agent is None:
+        raise HTTPException(404, "the schedule's agent is gone")
+    if problem := await quota_problem(st.accounts, st.store, c.org_id):
+        raise HTTPException(status.HTTP_402_PAYMENT_REQUIRED, problem)
+    run = await start_run(st.store, c.org_id, agent, s.task, f"schedule:{s.id} run now by {c.actor}")
+    await st.accounts.put_schedule(s.model_copy(update={"last_run_id": run.id}))
+    await audit(st, c, "schedule.run_now", s.id, run_id=run.id)
+    return {"run_id": run.id}
+
+
 @router.delete("/schedules/{schedule_id}", status_code=204)
 async def delete_schedule(schedule_id: str, c: Developer, st: State) -> None:
     if not await st.accounts.delete_schedule(c.org_id, schedule_id):

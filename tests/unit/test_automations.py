@@ -95,6 +95,16 @@ async def test_schedules_through_the_api(app):
     )
     assert ok.status_code == 201 and ok.json()["enabled"] is True
     sid = ok.json()["id"]
+    before = next(s for s in (await c.get("/v1/schedules")).json() if s["id"] == sid)["next_run_at"]
+    now = await c.post(f"/v1/schedules/{sid}/run")
+    assert now.status_code == 201
+    org_id = (await c.get("/v1/me")).json()["org"]["id"]
+    run = await app.state.keel.store.get_run(org_id, now.json()["run_id"])
+    assert run.input == {"task": "Digest"} and run.agent_id == agent["id"]
+    after = next(s for s in (await c.get("/v1/schedules")).json() if s["id"] == sid)
+    # running it now leaves the schedule itself alone
+    assert after["last_run_id"] == run.id and after["next_run_at"] == before
+    assert (await c.post("/v1/schedules/sch_nope/run")).status_code == 404
     assert (await c.patch(f"/v1/schedules/{sid}", json={"enabled": False})).json()["enabled"] is False
     assert (await c.delete(f"/v1/schedules/{sid}")).status_code == 204
     await c.aclose()
