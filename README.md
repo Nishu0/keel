@@ -11,7 +11,9 @@ a durable runtime for agents. runs survive crashes, tools never fire twice, and 
 
 ## demo
 
-[keel.mp4](keel.mp4) (6 minutes): a freight forwarder's inbox agent running on keel, recorded from the web ui. a worker is `kill -9`ed while it types into a legacy tms and the next one picks the run up without entering the update twice. duplicate emails start no runs. a text the gateway can't confirm waits for a person instead of being guessed. a person denies a draft with a reason and the agent redrafts it. pricing is handed to a second agent as a child run. a schedule reminds customers about cut-offs. a tms password stays a secret and is masked in the log. two forwarders each see only their own runs. then 500 signals arrive at once, and replay and compare walk back through it.
+[![keel demo: a freight desk agent in the web ui](docs/demo.gif)](https://drive.google.com/file/d/17eqiP0YMGsrnFdTlPpivVVzbehgkBYhJ/view?usp=sharing)
+
+[watch the full demo](https://drive.google.com/file/d/17eqiP0YMGsrnFdTlPpivVVzbehgkBYhJ/view?usp=sharing) (6 minutes): a freight forwarder's inbox agent running on keel, recorded from the web ui. a worker is `kill -9`ed while it types into a legacy tms and the next one picks the run up without entering the update twice. duplicate emails start no runs. a text the gateway can't confirm waits for a person instead of being guessed. a person denies a draft with a reason and the agent redrafts it. pricing is handed to a second agent as a child run. a schedule reminds customers about cut-offs. a tms password stays a secret and is masked in the log. two forwarders each see only their own runs. then 500 signals arrive at once, and replay and compare walk back through it.
 
 ## layout
 
